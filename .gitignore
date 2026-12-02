@@ -1,0 +1,14 @@
+.env
+.venv/
+data/
+__pycache__/
+.DS_Store
+/output/
+/omnivoice-studio/
+/llm inference/
+/college_rag_1000/
+/DITS_College_RAG_1000_Documents.zip
+*.sqlite3
+*.sqlite3-*
+*.gguf
+*.safetensors

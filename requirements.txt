@@ -1,0 +1,9 @@
+Flask>=3.1,<4
+tokenizers>=0.20,<1
+numpy>=1.26,<3
+pypdf>=5,<8
+python-docx>=1.1,<2
+requests>=2.32,<3
+Pillow>=11,<14
+torch==2.11.0
+transformers==5.8.0

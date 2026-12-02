@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Folio · Local document chat</title><link rel="stylesheet" href="/static/style.css"></head>
+<body><aside><header><span class="mark" aria-hidden="true">▤</span> Folio</header>
+<button id="new" class="new">＋ &nbsp; New chat</button>
+<section><h2>Library</h2><ul id="books"></ul></section>
+<section><h2>Chat history</h2><nav id="history"></nav></section>
+<footer><i></i> Local workspace</footer></aside>
+<main><div class="top"><button id="menu" aria-label="Toggle sidebar">☰</button><span>Reading room</span><button type="button" id="add-documents">Add documents</button><input id="file" type="file" hidden multiple accept=".pdf,.docx,.doc,.txt,.md,.png,.jpg,.jpeg,.tif,.tiff"><a href="http://localhost:3107" target="_blank" rel="noreferrer">Langfuse ↗</a></div>
+<div class="thread" id="thread"><div id="empty"><div class="bookicon" aria-hidden="true">❧</div><h1>Ask your library.</h1><p id="intro">Add a document to start a conversation.</p></div><div id="turns"></div></div>
+<form id="ask"><div role="status" id="status"></div><div class="compose"><textarea id="question" aria-label="Question" placeholder="Ask about your documents…" rows="2" maxlength="1800" required></textarea><button class="send" aria-label="Send question">↑</button></div><small>Private on this device <span>·</span> Answers with source citations</small></form></main>
+<script src="/static/chat.js"></script></body></html>
