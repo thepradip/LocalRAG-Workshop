@@ -79,6 +79,8 @@ Open [Langfuse](http://localhost:3107), sign in as `reader@folio.local`, and sel
 
 ![Folio architecture diagram with three local flows for document indexing, hybrid search and cited answers, and Langfuse feedback.](assets/folio-architecture.png)
 
+See [Model and storage](#model-and-storage) for parameter counts, weight formats, and file sizes.
+
 ```text
 Upload → extract / OCR → adaptive chunks → Nandi vectors + SQLite FTS5
 Question → BM25 + Nandi cosine search → rank fusion → Qwen reranker
@@ -111,6 +113,14 @@ Question → BM25 + Nandi cosine search → rank fusion → Qwen reranker
 | Observability | Each answer queues a trace with question, answer, model, citations, and chat session. Votes become a numeric Langfuse score named `reader-feedback` (up = 1, down = 0). Changing a vote updates the same score. SQLite holds pending events across restarts while Langfuse is offline. |
 
 ## Model and storage
+
+| Role | Default model | Parameters | Weight format | Model file on disk |
+| --- | --- | ---: | --- | ---: |
+| Answer generation | [Bonsai-8B](https://huggingface.co/prism-ml/Bonsai-8B-gguf) | 8.19 billion | 1-bit Q1_0 GGUF | 1.16 GB |
+| Embeddings | [EmbeddingNandi-150M](https://huggingface.co/FrontiersMind/EmbeddingNandi-150M) | 146 million | BF16 Safetensors | 292 MB |
+| Reranking | [Qwen3-Reranker-0.6B](https://huggingface.co/Qwen/Qwen3-Reranker-0.6B) | 0.6 billion | BF16 Safetensors | 1.19 GB |
+
+The three model files total about **2.64 GB** on disk in decimal units. Tokenizer and configuration files for the Safetensors models, Python dependencies, Docker images, and indexed documents take additional disk space. Runtime memory also depends on the device and context settings.
 
 Folio loads the existing 1-bit Bonsai-8B GGUF directly from `~/Desktop/Learning/Claude/PrismML/Bonsai-demo/models/Bonsai-8B.gguf` with that project's `bin/mac/llama-server`. Set `BONSAI_DIR` if the project moves. To select a different downloaded model, set `MODEL_PATH` and, if needed, `LLAMA_SERVER` before starting Folio.
 
