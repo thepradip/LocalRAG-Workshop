@@ -77,6 +77,8 @@ Open [Langfuse](http://localhost:3107), sign in as `reader@folio.local`, and sel
 
 ## Architecture
 
+![Folio architecture diagram with three local flows for document indexing, hybrid search and cited answers, and Langfuse feedback.](assets/folio-architecture.png)
+
 ```text
 Upload → extract / OCR → adaptive chunks → Nandi vectors + SQLite FTS5
 Question → BM25 + Nandi cosine search → rank fusion → Qwen reranker
@@ -136,4 +138,4 @@ docker compose ps
 - **Votes remain pending.** Check Docker Compose and the local Langfuse health endpoint at `http://localhost:3107/api/public/health`. Folio retries queued events.
 - **Changing embedding models.** Create a separate data directory and reindex the source files so stored and query vectors use the same encoder.
 
-The repository contains application source and regression tests. Local model weights, credentials, library data, generated media, and recordings stay on the workstation.
+The repository contains application source and regression tests. Local model weights, credentials, library data, demo videos, and recordings stay on the workstation.
