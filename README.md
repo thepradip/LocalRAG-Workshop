@@ -79,7 +79,7 @@ Open [Langfuse](http://localhost:3107), sign in as `reader@folio.local`, and sel
 
 ![Folio architecture diagram with three local flows for document indexing, hybrid search and cited answers, and Langfuse feedback.](assets/folio-architecture.png)
 
-See [Model and storage](#model-and-storage) for parameter counts, weight formats, and file sizes.
+See [Model and storage](#model-and-storage) for parameter counts, weight formats, file sizes, and context limits.
 
 ```text
 Upload → extract / OCR → adaptive chunks → Nandi vectors + SQLite FTS5
@@ -114,11 +114,13 @@ Question → BM25 + Nandi cosine search → rank fusion → Qwen reranker
 
 ## Model and storage
 
-| Role | Default model | Parameters | Weight format | Model file on disk |
-| --- | --- | ---: | --- | ---: |
-| Answer generation | [Bonsai-8B](https://huggingface.co/prism-ml/Bonsai-8B-gguf) | 8.19 billion | 1-bit Q1_0 GGUF | 1.16 GB |
-| Embeddings | [EmbeddingNandi-150M](https://huggingface.co/FrontiersMind/EmbeddingNandi-150M) | 146 million | BF16 Safetensors | 292 MB |
-| Reranking | [Qwen3-Reranker-0.6B](https://huggingface.co/Qwen/Qwen3-Reranker-0.6B) | 0.6 billion | BF16 Safetensors | 1.19 GB |
+| Role | Default model | Parameters | Weight format | File on disk | Published context | Folio setting |
+| --- | --- | ---: | --- | ---: | ---: | --- |
+| Answer generation | [Bonsai-8B](https://huggingface.co/prism-ml/Bonsai-8B-gguf) | 8.19B | 1-bit Q1_0 GGUF | 1.16 GB | 65,536 tokens | 8,192-token context, up to 550 output tokens per answer |
+| Embeddings | [EmbeddingNandi-150M](https://huggingface.co/FrontiersMind/EmbeddingNandi-150M) | 146M | BF16 Safetensors | 292 MB | 16,384 tokens | Document windows of up to 2,048 text tokens with 128-token overlap |
+| Reranking | [Qwen3-Reranker-0.6B](https://huggingface.co/Qwen/Qwen3-Reranker-0.6B) | 0.6B | BF16 Safetensors | 1.19 GB | 32K tokens | 2,048 tokens per formatted question–passage pair |
+
+Folio's [llama.cpp launcher](run.sh) sets the generation context, which is shared by the prompt, history, retrieved excerpts, and generated answer. Nandi's document window size in [rag.py](rag.py) counts text before adding the embedding prompt. The reranker in [reranker.py](reranker.py) preserves its scoring suffix when truncating long pairs.
 
 The three model files total about **2.64 GB** on disk in decimal units. Tokenizer and configuration files for the Safetensors models, Python dependencies, Docker images, and indexed documents take additional disk space. Runtime memory also depends on the device and context settings.
 
@@ -127,6 +129,13 @@ Folio loads the existing 1-bit Bonsai-8B GGUF directly from `~/Desktop/Learning/
 Folio loads Nandi from `data/EmbeddingNandi-150M` (model revision `7bbb72aff9193062c55556adeee631f0c3057c93`). Set `NANDI_DIR` to move this local copy. Include its weights, tokenizer, configuration, prompt definitions, and model Python files. Folio converts existing indexes from saved passages before accepting requests, resumes after interruption, and retains citation locations.
 
 The reranker loads the local Hugging Face snapshot at `data/Qwen3-Reranker-0.6B` (revision `e61197ed45024b0ed8a2d74b80b4d909f1255473`). Set `RERANKER_DIR` to move it. It uses the model’s query/document template and normalized yes/no logits. Langfuse records the reranker ID and the relevance scores for cited passages.
+
+### Why EmbeddingNandi-150M?
+
+Nandi combines a 292 MB weight file with support for English, 13 Indic languages, and romanized text such as Hinglish. Its 16,384-token input capacity gives document-level semantic search room to represent longer sections. At a similar parameter count, [Granite Embedding English R2](https://huggingface.co/ibm-granite/granite-embedding-english-r2) supports 8,192 tokens and is trained for English. [Multilingual E5 Small](https://huggingface.co/intfloat/multilingual-e5-small) covers a wider set of languages and caps inputs at 512 tokens.
+
+Folio uses Nandi's 768-dimensional vectors to match meaning, BM25 to match exact terms, and page or line metadata to cite specific passages. It embeds both shorter passages and 2,048-token document windows. The model's language coverage and context capacity explain the choice. Relative retrieval quality on a given library depends on its documents and queries.
+
 
 The app retains extracted passages and vectors. Uploaded originals and temporary renderings are discarded after indexing. For backup, preserve `data/`, `.env`, and the Compose PostgreSQL volume `fdp_logs`. The deliberately small Langfuse **2.95.11** deployment uses PostgreSQL for both traces and scores. The app, inference, and dashboard listen on loopback. This workspace is intended for one trusted local user.
 
